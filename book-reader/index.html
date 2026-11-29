@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Book</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="lib/marked.min.js"></script>
+<script>
+/* ================================================================
+   SETTINGS — edit these to make the book yours.
+   ================================================================ */
+window.BOOK_CONFIG = {
+  title:  "My Book",
+  author: "",                 // optional, shown under the title in the contents
+  chaptersFolder: "chapters", // folder (next to this file) holding the chapters
+
+  // Only needed if your site uses a custom domain, or if auto-detection fails.
+  // On a normal  https://USER.github.io/REPO/  site, leave these blank.
+  github: { owner: "", repo: "", branch: "", folderPathInRepo: "" }
+};
+</script>
+<style>
+  @property --shade { syntax: "<number>"; inherits: false; initial-value: 0; }
+  :root {
+    --paper: #fbf7ef;
+    --paper-edge: #efe7d6;
+    --ink: #2b2620;
+    --ink-soft: #7a6f60;
+    --desk: #3a332c;
+    --chrome: #2a241f;
+    --chrome-ink: #efe6d6;
+    --accent: #a0522d;
+    --font-size: 19px;
+    --page-h: 600px;
+    --ui: "Inter", system-ui, sans-serif;
+    --serif: "EB Garamond", Georgia, "Times New Roman", serif;
+  }
+  [data-theme="dark"] {
+    --paper: #24211d;
+    --paper-edge: #1c1a17;
+    --ink: #e6dccb;
+    --ink-soft: #9c917f;
+    --desk: #121110;
+    --chrome: #0c0b0a;
+    --chrome-ink: #d9cfbf;
+    --accent: #d08b5b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--desk) 80%, #fff 6%) 0%, var(--desk) 70%);
+    color: var(--ink);
+    font-family: var(--ui);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* ---------- top bar ---------- */
+  header {
+    flex: none; height: 52px; display: flex; align-items: center; gap: 12px;
+    padding: 0 14px; background: var(--chrome); color: var(--chrome-ink);
+    z-index: 30;
+  }
+  header h1 { font: 600 15px/1 var(--ui); letter-spacing: .02em; margin: 0; flex: 1;
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn {
+    appearance: none; border: 0; background: transparent; color: inherit; cursor: pointer;
+    font: 500 14px var(--ui); height: 36px; min-width: 36px; padding: 0 10px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn:hover { background: rgba(255,255,255,.08); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .btn svg { width: 20px; height: 20px; }
+
+  /* ---------- the book ---------- */
+  main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 18px 18px 6px; }
+  .book {
+    position: relative; width: 100%; height: 100%; max-width: 1180px;
+    background: var(--paper); border-radius: 4px;
+    box-shadow: 0 1px 0 var(--paper-edge), 0 2px 0 var(--paper-edge), 0 3px 0 var(--paper-edge),
+                0 20px 50px rgba(0,0,0,.45);
+    padding: 52px 56px 44px;
+  }
+  .book.single { max-width: 720px; padding: 40px 34px 36px; }
+  .book.spread::after {   /* the spine shadow */
+    content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 70px; transform: translateX(-50%);
+    background: linear-gradient(90deg, transparent, rgba(0,0,0,.07) 40%, rgba(0,0,0,.14) 50%, rgba(0,0,0,.07) 60%, transparent);
+    pointer-events: none; z-index: 5;
+  }
+  .viewport {
+    position: relative; width: 100%; height: 100%; overflow: hidden;
+    perspective: 2600px;
+  }
+  .flow, .flow-clone {
+    position: absolute; top: 0; left: 0;
+    column-fill: auto;
+    font: var(--font-size)/1.55 var(--serif);
+    color: var(--ink);
+    hyphens: auto; -webkit-hyphens: auto;
+    text-align: justify;
+    will-change: transform;
+  }
+  .flow p { margin: 0; text-indent: 1.4em; orphans: 2; widows: 2; }
+  .flow h1 + p, .flow h2 + p, .flow h3 + p, .flow hr + p, .flow p.noindent,
+  .flow blockquote p, .flow li p { text-indent: 0; }
+  .flow h1 {
+    font: 400 2.1em/1.15 var(--serif); text-align: center; margin: 1.6em 0 1.2em;
+    letter-spacing: .01em; break-after: avoid;
+  }
+  .flow h1::before {
+    content: attr(data-label); display: block; font: 600 .32em/1 var(--ui);
+    letter-spacing: .22em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 1.1em;
+  }
+  .flow h1 + p::first-letter {
+    float: left; font-size: 3.4em; line-height: .82; padding: .06em .08em 0 0; color: var(--accent);
+  }
+  .flow h2 { font: 600 1.25em/1.3 var(--serif); margin: 1.4em 0 .6em; text-align: left; break-after: avoid; }
+  .flow h3 { font: italic 400 1.1em/1.3 var(--serif); margin: 1.2em 0 .5em; text-align: left; break-after: avoid; }
+  .flow hr { border: 0; text-align: center; margin: 1.1em 0; height: 1.2em; }
+  .flow hr::before { content: "⁂"; color: var(--ink-soft); }
+  .flow blockquote { margin: .8em 1.4em; font-style: italic; color: color-mix(in srgb, var(--ink) 85%, var(--paper)); }
+  .flow ul, .flow ol { margin: .6em 0; padding-left: 1.6em; text-align: left; }
+  .flow img { display: block; max-width: 100%; max-height: calc(var(--page-h) * .85); margin: .8em auto; break-inside: avoid; }
+  .flow a { color: var(--accent); }
+  .flow pre { white-space: pre-wrap; font-size: .8em; text-align: left; }
+  .end-marker { display: inline-block; width: 1px; height: 1px; }
+
+  /* the flipping leaf */
+  .leaf { position: absolute; top: 0; height: 100%; transform-style: preserve-3d; z-index: 4; pointer-events: none; }
+  .face, .under {
+    position: absolute; inset: 0; overflow: hidden; background: var(--paper);
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  }
+  .under { z-index: 3; }
+  .face.back { transform: rotateY(180deg); }
+  .face::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--shade, 0);
+    background: linear-gradient(var(--shade-dir, 90deg), rgba(0,0,0,.28), rgba(0,0,0,0) 60%);
+  }
+
+  /* click-to-turn zones */
+  .zone { position: absolute; top: 0; bottom: 0; width: 18%; z-index: 6; cursor: pointer; }
+  .zone.prev { left: 0; } .zone.next { right: 0; }
+  .zone:hover { background: linear-gradient(var(--d), rgba(0,0,0,.035), transparent); }
+  .zone.prev { --d: 90deg; } .zone.next { --d: 270deg; }
+
+  /* ---------- footer ---------- */
+  footer {
+    flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 18px 12px;
+    color: var(--chrome-ink); font: 500 13px var(--ui);
+  }
+  footer .where { flex: 1; text-align: center; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .progress { position: fixed; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.06); z-index: 20; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+
+  /* ---------- table of contents ---------- */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 40; }
+  .toc {
+    position: fixed; top: 0; bottom: 0; left: 0; width: min(340px, 86vw); z-index: 50;
+    background: var(--paper); color: var(--ink); transform: translateX(-102%);
+    transition: transform .3s cubic-bezier(.2,.8,.2,1); display: flex; flex-direction: column;
+    box-shadow: 10px 0 40px rgba(0,0,0,.35);
+  }
+  body.toc-open .toc { transform: none; }
+  body.toc-open .scrim { opacity: 1; pointer-events: auto; }
+  .toc-head { padding: 22px 22px 14px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); position: relative; }
+  .toc-head .kicker { font: 600 11px var(--ui); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); }
+  .toc-head h2 { font: 400 26px/1.15 var(--serif); margin: 8px 0 2px; }
+  .toc-head .author { font: italic 16px var(--serif); color: var(--ink-soft); }
+  .toc-head .btn { position: absolute; top: 12px; right: 10px; color: var(--ink-soft); }
+  .toc-head .btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .toc ol { list-style: none; margin: 0; padding: 10px 10px 30px; overflow: auto; flex: 1; counter-reset: ch; }
+  .toc li button {
+    all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: 12px; align-items: baseline;
+    width: 100%; padding: 10px 12px; border-radius: 8px; font: 18px/1.3 var(--serif);
+  }
+  .toc li button:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .toc li button:focus-visible { outline: 2px solid var(--accent); }
+  .toc li .n { font: 600 12px var(--ui); color: var(--ink-soft); min-width: 22px; }
+  .toc li.current button { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .toc li.current .n { color: var(--accent); }
+
+  .notice { font: 16px/1.6 var(--ui); max-width: 520px; margin: 10% auto; text-align: left; color: var(--ink); }
+  .notice code { background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 1px 5px; border-radius: 4px; }
+
+  @media (max-width: 560px) {
+    main { padding: 8px 8px 2px; }
+    .book.single { padding: 26px 22px 24px; }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button class="btn" id="tocBtn" aria-label="Table of contents (T)" title="Contents (T)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    <span class="hide-sm">Contents</span>
+  </button>
+  <h1 id="bookTitle"></h1>
+  <button class="btn" id="smaller" aria-label="Smaller text" title="Smaller text">A−</button>
+  <button class="btn" id="bigger" aria-label="Larger text" title="Larger text">A+</button>
+  <button class="btn" id="themeBtn" aria-label="Toggle dark mode" title="Light / dark">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+</header>
+
+<main>
+  <div class="book" id="book">
+    <div class="viewport" id="viewport">
+      <div class="flow" id="flow"></div>
+      <div class="zone prev" id="zonePrev" title="Previous page"></div>
+      <div class="zone next" id="zoneNext" title="Next page"></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <button class="btn" id="prevBtn" aria-label="Previous page">← <span class="hide-sm">Prev</span></button>
+  <div class="where" id="where">Loading…</div>
+  <button class="btn" id="nextBtn" aria-label="Next page"><span class="hide-sm">Next</span> →</button>
+</footer>
+<div class="progress"><i id="progress"></i></div>
+
+<div class="scrim" id="scrim"></div>
+<nav class="toc" id="toc" aria-label="Table of contents">
+  <div class="toc-head">
+    <div class="kicker">Contents</div>
+    <h2 id="tocTitle"></h2>
+    <div class="author" id="tocAuthor"></div>
+    <button class="btn" id="tocClose" aria-label="Close contents">✕</button>
+  </div>
+  <ol id="tocList"></ol>
+</nav>
+
+<script>
+(() => {
+  const CFG = window.BOOK_CONFIG;
+  const FOLDER = CFG.chaptersFolder.replace(/^\/+|\/+$/g, "");
+  const EXT = /\.(md|markdown|txt|html?)$/i;
+  const $ = id => document.getElementById(id);
+  const els = { book: $("book"), vp: $("viewport"), flow: $("flow"), where: $("where"),
+                progress: $("progress"), tocList: $("tocList") };
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("book:" + location.pathname + ":" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("book:" + location.pathname + ":" + k, JSON.stringify(v)); } catch {} }
+  };
+
+  let chapters = [];          // [{file, title, html}]
+  let ch = 0, spread = 0;     // current chapter, current spread (1 or 2 pages)
+  let geo = { cols: 1, W: 0, H: 0, G: 0, colW: 0, pages: 1, spreads: 1 };
+  let anim = null;
+
+  document.title = CFG.title;
+  $("bookTitle").textContent = CFG.title;
+  $("tocTitle").textContent = CFG.title;
+  $("tocAuthor").textContent = CFG.author || "";
+
+  /* ---------------- finding chapters ---------------- */
+  function detectRepo() {
+    const g = CFG.github || {};
+    if (g.owner && g.repo) return { owner: g.owner, repo: g.repo, branch: g.branch, paths: [g.folderPathInRepo || FOLDER] };
+    const host = location.hostname;
+    if (!host.endsWith(".github.io")) return null;
+    const owner = host.split(".")[0];
+    const segs = location.pathname.split("/").filter(Boolean);
+    const isProject = segs.length && !/\.html?$/i.test(segs[0]);
+    const repo = isProject ? segs[0] : `${owner}.github.io`;
+    // the reader may live in a subfolder of the repo (e.g. /docs)
+    const sub = (isProject ? segs.slice(1) : segs).filter(s => !/\.html?$/i.test(s)).join("/");
+    const base = sub ? `${sub}/${FOLDER}` : FOLDER;
+    return { owner, repo, branch: g.branch, paths: [base, `docs/${base}`] };
+  }
+
+  async function fromGitHub() {
+    const r = detectRepo(); if (!r) return null;
+    const cacheKey = "list:" + r.owner + "/" + r.repo;
+    const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
+    if (cached && Date.now() - cached.t < 5 * 60 * 1000) return cached.files;
+    for (const p of r.paths) {
+      const url = `https://api.github.com/repos/${r.owner}/${r.repo}/contents/${p}` + (r.branch ? `?ref=${r.branch}` : "");
+      const res = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
+      if (!res.ok) continue;
+      const list = await res.json();
+      if (!Array.isArray(list)) continue;
+      const files = list.filter(f => f.type === "file" && EXT.test(f.name)).map(f => f.name);
+      sessionStorage.setItem(cacheKey, JSON.stringify({ t: Date.now(), files }));
+      return files;
+    }
+    return null;
+  }
+  async function fromManifest() {   // optional chapters/chapters.json: ["01.md", "02.md"]
+    const res = await fetch(`${FOLDER}/chapters.json`, { cache: "no-cache" });
+    if (!res.ok) return null;
+    const j = await res.json();
+    return Array.isArray(j) ? j : j.chapters;
+  }
+  async function fromDirListing() { // local testing (e.g. python -m http.server)
+    const res = await fetch(`${FOLDER}/`, { cache: "no-cache" });
+    if (!res.ok) return null;
+    const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+    const names = [...doc.querySelectorAll("a[href]")]
+      .map(a => decodeURIComponent(a.getAttribute("href").split("?")[0].split("/").filter(Boolean).pop() || ""))
+      .filter(n => EXT.test(n));
+    return names.length ? [...new Set(names)] : null;
+  }
+  async function listFiles() {
+    for (const fn of [fromGitHub, fromManifest, fromDirListing]) {
+      try { const f = await fn(); if (f && f.length) return f; } catch (e) { /* try next */ }
+    }
+    return [];
+  }
+
+  /* ---------------- turning files into pages ---------------- */
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function prettyName(file) {
+    return file.replace(EXT, "").replace(/^[\d\s._-]+(?=\D)/, "").replace(/[-_]+/g, " ").trim()
+               .replace(/\b\w/g, c => c.toUpperCase()) || file;
+  }
+  function render(file, text) {
+    let html;
+    if (/\.(md|markdown)$/i.test(file)) {
+      html = window.marked ? marked.parse(text) :
+        text.split(/\n\s*\n/).map(b => /^#\s/.test(b) ? `<h1>${esc(b.replace(/^#\s*/, ""))}</h1>` : `<p>${esc(b)}</p>`).join("");
+    } else if (/\.txt$/i.test(file)) {
+      html = text.split(/\n\s*\n/).map(b => `<p>${esc(b.trim()).replace(/\n/g, "<br>")}</p>`).join("");
+    } else {
+      const d = new DOMParser().parseFromString(text, "text/html");
+      d.querySelectorAll("script,style,link").forEach(n => n.remove());
+      html = d.body.innerHTML;
+    }
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    // relative image/link paths are relative to the chapters folder
+    tmp.querySelectorAll("img[src]").forEach(img => {
+      const s = img.getAttribute("src");
+      if (!/^([a-z]+:|\/|#|data:)/i.test(s)) img.setAttribute("src", `${FOLDER}/${s}`);
+    });
+    let h1 = tmp.querySelector("h1");
+    const title = h1 ? h1.textContent.trim() : prettyName(file);
+    if (!h1) { h1 = document.createElement("h1"); h1.textContent = title; tmp.prepend(h1); }
+    return { title, html: tmp.innerHTML };
+  }
+
+  /* ---------------- layout / pagination ---------------- */
+  function layout() {
+    const vp = els.vp, f = els.flow;
+    const wide = els.book.parentElement.clientWidth >= 900 && els.book.parentElement.clientHeight >= 420;
+    els.book.classList.toggle("spread", wide);
+    els.book.classList.toggle("single", !wide);
+    const W = vp.clientWidth, H = vp.clientHeight;
+    const cols = wide ? 2 : 1;
+    const G = wide ? 112 : 60;
+    const colW = (W - G * (cols - 1)) / cols;
+    document.documentElement.style.setProperty("--page-h", H + "px");
+    Object.assign(f.style, { width: W + "px", height: H + "px", columnWidth: colW + "px", columnGap: G + "px", columnCount: "auto" });
+    f.style.transform = "none";
+    const m = f.querySelector(".end-marker");
+    const left = m ? m.getBoundingClientRect().left - f.getBoundingClientRect().left : 0;
+    const pages = Math.max(1, Math.floor((left + 1) / (colW + G)) + 1);
+    geo = { cols, W, H, G, colW, pages, spreads: Math.ceil(pages / cols) };
+    spread = Math.min(spread, geo.spreads - 1);
+    place();
+  }
+  const offset = s => -s * (geo.W + geo.G);
+  function place() { els.flow.style.transform = `translateX(${offset(spread)}px)`; update(); }
+
+  function loadChapter(i) {
+    ch = i;
+    els.flow.innerHTML = chapters[i].html + '<span class="end-marker"></span>';
+    const h1 = els.flow.querySelector("h1");
+    if (h1) h1.dataset.label = "Chapter " + (i + 1);
+    els.flow.querySelectorAll("img").forEach(img => { if (!img.complete) img.addEventListener("load", relayoutKeep, { once: true }); });
+    layout();
+  }
+
+  function update() {
+    const c = chapters[ch]; if (!c) return;
+    const first = spread * geo.cols + 1, last = Math.min(geo.pages, first + geo.cols - 1);
+    const pg = first === last ? `page ${first}` : `pages ${first}–${last}`;
+    els.where.textContent = `${c.title}  ·  ${pg} of ${geo.pages}`;
+    const frac = (ch + (spread + 1) / geo.spreads) / chapters.length;
+    els.progress.style.width = (frac * 100).toFixed(2) + "%";
+    document.querySelectorAll("#tocList li").forEach((li, k) => li.classList.toggle("current", k === ch));
+    $("prevBtn").disabled = ch === 0 && spread === 0;
+    $("nextBtn").disabled = ch === chapters.length - 1 && spread === geo.spreads - 1;
+    store.set("pos", { file: c.file, frac: geo.spreads > 1 ? spread / (geo.spreads - 1) : 0 });
+  }
+
+  let rT;
+  function relayoutKeep() {
+    clearTimeout(rT);
+    rT = setTimeout(() => {
+      if (anim) anim.finish();
+      const frac = geo.spreads > 1 ? spread / (geo.spreads - 1) : 0;
+      layout();
+      spread = Math.round(frac * (geo.spreads - 1));
+      place();
+    }, 120);
+  }
+
+  /* ---------------- page-turn animation ---------------- */
+  function snapshot() {
+    const c = els.flow.cloneNode(true);
+    c.removeAttribute("id"); c.classList.add("flow-clone");
+    c.style.transform = "none";
+    return { node: c, t: offset(spread) };
+  }
+  function face(snap, x, cls) {
+    const d = document.createElement("div");
+    d.className = cls;
+    const n = snap.node.cloneNode(true);
+    n.style.transform = `translateX(${snap.t - x}px)`;
+    d.appendChild(n);
+    return d;
+  }
+  function box(x, w) {
+    const d = document.createElement("div");
+    d.className = "leaf"; Object.assign(d.style, { left: x + "px", width: w + "px" });
+    return d;
+  }
+
+  function turn(dir, change) {
+    if (anim) anim.finish();
+    const before = snapshot();
+    change();
+    if (reduceMotion) return;
+    const after = snapshot();
+    const { W, cols } = geo, half = W / 2, vp = els.vp;
+    const extras = [];
+    let leaf, frames;
+
+    if (cols === 2) {
+      if (dir > 0) {
+        const under = box(0, half); under.appendChild(face(before, 0, "under")); extras.push(under);
+        leaf = box(half, half); leaf.style.transformOrigin = "left center";
+        leaf.append(face(before, half, "face front"), face(after, 0, "face back"));
+        frames = [{ transform: "rotateY(0deg)" }, { transform: "rotateY(-180deg)" }];
+      } else {
+        const under = box(half, half); under.appendChild(face(before, half, "under")); extras.push(under);
+        leaf = box(0, half); leaf.style.transformOrigin = "right center";
+        leaf.append(face(before, 0, "face front"), face(after, half, "face back"));
+        frames = [{ transform: "rotateY(0deg)" }, { transform: "rotateY(180deg)" }];
+      }
+    } else {
+      leaf = box(0, W); leaf.style.transformOrigin = "left center";
+      if (dir > 0) {
+        leaf.append(face(before, 0, "face front"));
+        frames = [{ transform: "rotateY(0deg)" }, { transform: "rotateY(-160deg)" }];
+      } else {
+        // keep the old page underneath until the new one has swung in
+        const under = box(0, W); under.appendChild(face(before, 0, "under")); extras.push(under);
+        leaf.append(face(after, 0, "face front"));
+        frames = [{ transform: "rotateY(-160deg)" }, { transform: "rotateY(0deg)" }];
+      }
+    }
+    extras.forEach(e => vp.appendChild(e));
+    vp.appendChild(leaf);
+    leaf.querySelectorAll(".face").forEach(f => {
+      const isBack = f.classList.contains("back");
+      const incoming = isBack || (cols === 1 && dir < 0);
+      f.style.setProperty("--shade-dir", (dir > 0) !== isBack ? "90deg" : "270deg");
+      f.animate(incoming ? [{ "--shade": 0.55 }, { "--shade": 0 }] : [{ "--shade": 0 }, { "--shade": 0.55 }],
+                { duration: 650, fill: "forwards" });
+    });
+    const a = leaf.animate(frames, { duration: 650, easing: "cubic-bezier(.4,.1,.3,1)", fill: "forwards" });
+    anim = a;
+    const done = () => { leaf.remove(); extras.forEach(e => e.remove()); if (anim === a) anim = null; };
+    a.onfinish = done; a.oncancel = done;
+  }
+
+  function next() {
+    if (spread < geo.spreads - 1) turn(1, () => { spread++; place(); });
+    else if (ch < chapters.length - 1) turn(1, () => { spread = 0; loadChapter(ch + 1); });
+  }
+  function prev() {
+    if (spread > 0) turn(-1, () => { spread--; place(); });
+    else if (ch > 0) turn(-1, () => { spread = 1e9; loadChapter(ch - 1); });
+  }
+  function goTo(i) {
+    closeToc();
+    if (i === ch) { if (spread !== 0) turn(-1, () => { spread = 0; place(); }); return; }
+    turn(i > ch ? 1 : -1, () => { spread = 0; loadChapter(i); });
+  }
+
+  /* ---------------- table of contents ---------------- */
+  function buildToc() {
+    els.tocList.innerHTML = "";
+    chapters.forEach((c, i) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<button><span class="n">${i + 1}</span><span>${esc(c.title)}</span></button>`;
+      li.firstChild.onclick = () => goTo(i);
+      els.tocList.appendChild(li);
+    });
+  }
+  const openToc = () => { document.body.classList.add("toc-open"); const cur = els.tocList.querySelector(".current button"); (cur || $("tocClose")).focus(); };
+  const closeToc = () => document.body.classList.remove("toc-open");
+  const toggleToc = () => document.body.classList.contains("toc-open") ? closeToc() : openToc();
+
+  /* ---------------- controls ---------------- */
+  $("tocBtn").onclick = toggleToc; $("tocClose").onclick = closeToc; $("scrim").onclick = closeToc;
+  $("nextBtn").onclick = next; $("prevBtn").onclick = prev;
+  $("zoneNext").onclick = next; $("zonePrev").onclick = prev;
+
+  let fontSize = store.get("font", 19);
+  const setFont = s => { fontSize = Math.max(14, Math.min(30, s)); document.documentElement.style.setProperty("--font-size", fontSize + "px"); store.set("font", fontSize); };
+  setFont(fontSize);
+  $("smaller").onclick = () => { setFont(fontSize - 1); relayoutKeep(); };
+  $("bigger").onclick = () => { setFont(fontSize + 1); relayoutKeep(); };
+
+  const setTheme = t => { document.documentElement.dataset.theme = t; store.set("theme", t); };
+  setTheme(store.get("theme", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  $("themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+
+  document.addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "Escape") return closeToc();
+    if (e.key === "t" || e.key === "T") return toggleToc();
+    if (document.body.classList.contains("toc-open")) return;
+    if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); next(); }
+    if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); prev(); }
+  });
+  let tx = null, ty = 0;
+  els.vp.addEventListener("touchstart", e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  els.vp.addEventListener("touchend", e => {
+    if (tx === null) return;
+    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) (dx < 0 ? next : prev)();
+    tx = null;
+  });
+  addEventListener("resize", relayoutKeep);
+
+  /* ---------------- start ---------------- */
+  (async function start() {
+    const files = (await listFiles())
+      .filter(n => !/^readme\.md$/i.test(n))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
+    if (!files.length) {
+      els.flow.style.position = "static";
+      els.flow.innerHTML = `<div class="notice"><h2>No chapters yet</h2>
+        <p>Put chapter files (<code>.md</code>, <code>.txt</code> or <code>.html</code>) in the
+        <code>${esc(FOLDER)}/</code> folder next to this page, named so they sort in order —
+        e.g. <code>01-the-beginning.md</code>, <code>02-the-road.md</code>.</p>
+        <p>If your site uses a custom domain, fill in the <code>github</code> settings at the top of <code>index.html</code>.</p></div>`;
+      els.where.textContent = "";
+      return;
+    }
+    const texts = await Promise.all(files.map(f =>
+      fetch(`${FOLDER}/${encodeURIComponent(f)}`, { cache: "no-cache" }).then(r => r.ok ? r.text() : "").catch(() => "")));
+    chapters = files.map((file, i) => ({ file, ...render(file, texts[i]) }));
+    buildToc();
+    const saved = store.get("pos", null);
+    const si = saved ? chapters.findIndex(c => c.file === saved.file) : -1;
+    loadChapter(si >= 0 ? si : 0);
+    if (si >= 0) { spread = Math.round(saved.frac * (geo.spreads - 1)); place(); }
+    if (document.fonts) document.fonts.ready.then(relayoutKeep);
+  })();
+})();
+</script>
+</body>
+</html>
